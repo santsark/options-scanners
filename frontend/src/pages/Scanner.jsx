@@ -17,11 +17,18 @@ import SettingsDialog from '@/components/SettingsDialog';
 import TickerDetailSheet from '@/components/TickerDetailSheet';
 import DisclaimerBanner from '@/components/DisclaimerBanner';
 import UserMenu from '@/components/UserMenu';
+import StarButton from '@/components/StarButton';
+import AlertsDialog from '@/components/AlertsDialog';
+import { useWatchlist } from '@/context/WatchlistContext';
+import { WATCHLIST, SCHED } from '@/constants/testIds/watchlistFlow';
+import { getSchedulerStatus } from '@/lib/api';
+import { Bell, Star as StarIcon } from 'lucide-react';
 
 const NUM_FMT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const fmt = (v, d = 2) => (v == null || Number.isNaN(v) ? '—' : Number(v).toFixed(d));
 
 const COLS = [
+  { key: 'star', label: '', align: 'center', w: 'w-6' },
   { key: 'symbol', label: 'Ticker', align: 'left', w: 'w-20' },
   { key: 'price', label: 'Price', align: 'right', w: 'w-20', num: true },
   { key: 'call_score', label: 'Call', align: 'right', w: 'w-16', num: true, testid: SCANNER.colCall },
@@ -51,6 +58,10 @@ export default function Scanner() {
   const [selected, setSelected] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [watchOnly, setWatchOnly] = useState(false);
+  const [nextRun, setNextRun] = useState(null);
+  const { isWatched } = useWatchlist();
   const pollRef = useRef(null);
 
   const loadResults = async () => {
@@ -63,6 +74,7 @@ export default function Scanner() {
     loadResults();
     getUniverse().then((u) => setSectors(u.sectors || [])).catch(() => {});
     getScanStatus().then(setScanStatus);
+    getSchedulerStatus().then((s) => setNextRun(s.next_run)).catch(() => {});
   }, []);
 
   // Poll during scan
@@ -94,6 +106,7 @@ export default function Scanner() {
 
   const filtered = useMemo(() => {
     let out = rows;
+    if (watchOnly) out = out.filter((r) => isWatched(r.symbol));
     if (search) {
       const q = search.toUpperCase();
       out = out.filter((r) => r.symbol.includes(q) || (r.name || '').toUpperCase().includes(q));
@@ -103,6 +116,9 @@ export default function Scanner() {
     const { key, dir } = sort;
     const mul = dir === 'asc' ? 1 : -1;
     out = [...out].sort((a, b) => {
+      if (key === 'star') {
+        return ((isWatched(a.symbol) ? 1 : 0) - (isWatched(b.symbol) ? 1 : 0)) * mul;
+      }
       const av = a[key]; const bv = b[key];
       if (av == null && bv == null) return 0;
       if (av == null) return 1;
@@ -112,7 +128,7 @@ export default function Scanner() {
       return (av - bv) * mul;
     });
     return out;
-  }, [rows, search, verdictFilter, sectorFilter, sort]);
+  }, [rows, search, verdictFilter, sectorFilter, sort, watchOnly, isWatched]);
 
   const toggleSort = (k) => {
     setSort((s) => (s.key === k ? { key: k, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key: k, dir: 'desc' }));
@@ -140,6 +156,20 @@ export default function Scanner() {
               <span data-testid={SCANNER.lastUpdated} className="text-[10px] text-zinc-500 font-mono hidden sm:inline">
                 {updatedAt ? `Updated ${new Date(updatedAt).toLocaleString()}` : 'No scan yet'}
               </span>
+              {nextRun && (
+                <span data-testid={SCHED.nextRun} className="text-[10px] text-zinc-600 font-mono hidden md:inline" title="Next auto-scan (UTC)">
+                  · next {new Date(nextRun).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
+              <Button
+                data-testid={WATCHLIST.alertsBtn}
+                variant="outline" size="sm"
+                onClick={() => setAlertsOpen(true)}
+                className="border-zinc-800 text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100"
+                title="Email alerts"
+              >
+                <Bell className="w-4 h-4" />
+              </Button>
               <Button
                 data-testid={SCANNER.settingsBtn}
                 variant="outline" size="sm"
@@ -173,6 +203,14 @@ export default function Scanner() {
 
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              data-testid={WATCHLIST.onlyToggle}
+              onClick={() => setWatchOnly((v) => !v)}
+              className={`h-9 px-3 rounded-md border text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors duration-150 ${watchOnly ? 'border-amber-500/40 bg-amber-500/10 text-amber-400' : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200'}`}
+            >
+              <StarIcon className="w-3.5 h-3.5" fill={watchOnly ? 'currentColor' : 'none'} />
+              Watchlist
+            </button>
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-zinc-600" />
               <Input
@@ -259,6 +297,7 @@ export default function Scanner() {
                         onClick={() => openDetail(r.symbol)}
                         className={`border-t border-zinc-900 cursor-pointer transition-colors duration-150 ${rowTint}`}
                       >
+                        <td className="px-1 py-1.5 text-center"><StarButton symbol={r.symbol} /></td>
                         <td className="px-2 py-1.5 font-bold font-mono text-zinc-100">{r.symbol}</td>
                         <td className="px-2 py-1.5 text-right font-mono text-zinc-300">{fmt(r.price)}</td>
                         <td className="px-2 py-1.5 text-right font-mono font-bold text-emerald-400">{fmt(r.call_score, 1)}</td>
@@ -289,6 +328,7 @@ export default function Scanner() {
       </div>
 
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <AlertsDialog open={alertsOpen} onOpenChange={setAlertsOpen} />
       <TickerDetailSheet symbol={selected} open={detailOpen} onOpenChange={setDetailOpen} />
       <DisclaimerBanner />
     </div>

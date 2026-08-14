@@ -18,3 +18,17 @@ export const getUniverse = () => api.get('/universe').then((r) => r.data);
 export const exchangeSession = (session_id) => api.post('/auth/session', { session_id }).then((r) => r.data);
 export const getMe = () => api.get('/auth/me').then((r) => r.data);
 export const logout = () => api.post('/auth/logout').then((r) => r.data);
+
+// Watchlist + alerts
+export const getWatchlist = () => api.get('/watchlist').then((r) => r.data);
+export const addWatch = (symbol) => api.post('/watchlist', { symbol }).then((r) => r.data);
+export const removeWatch = (symbol) => api.delete(`/watchlist/${symbol}`).then((r) => r.data);
+export const getAlertPrefs = () => api.get('/watchlist/alerts').then((r) => r.data);
+export const putAlertPrefs = (prefs) => api.put('/watchlist/alerts', prefs).then((r) => r.data);
+
+// Backtest
+export const getBacktest = (symbol, threshold = 70, lookback = '2y') =>
+  api.get(`/backtest/${symbol}`, { params: { threshold, lookback } }).then((r) => r.data);
+
+// Scheduler
+export const getSchedulerStatus = () => api.get('/scheduler/status').then((r) => r.data);

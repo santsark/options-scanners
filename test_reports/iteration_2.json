@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 3 — full test of 4 new features (Personal Watchlist, Nightly Auto Scan, Resend Alert Emails, Backtest Panel) on the A+ S&P 500 Scanner. 19/19 pytest backend tests pass (including end-to-end alert dispatch that triggered TWO full scans and verified Resend email logged on first + NOT resent on second). 100% frontend flows pass via Playwright with the seeded session cookie: star column visible per row with e.stopPropagation, MSFT star toggle amber without opening detail sheet, watch-only-toggle filters to 3 starred rows and toggles off cleanly, sched-next-run shows 'Aug 14, 02:00 PM' on desktop, AlertsDialog opens with all 4 fields, save-button disabled when email blank, save closes dialog + toast, Backtest section in detail sheet shows call_n=26 put_n=17 and 6-row table for AAPL, detail-sheet star reflects watched state.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "AlertsDialog & TickerDetailSheet", "issues": ["Radix Dialog warning: 'Missing Description or aria-describedby={undefined} for {DialogContent}'. A11y-only, no user impact — add <DialogDescription> or aria-describedby to silence."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_watchlist_backtest_alerts.py",
+    "/app/backend/tests/test_auth_flow.py",
+    "/app/test_reports/pytest/watchlist_backtest.xml",
+    "/app/test_reports/pytest/alert_dispatch.xml"
+  ],
+  "action_items": [
+    "(Optional a11y) Add <DialogDescription> to AlertsDialog and TickerDetailSheet DialogContent to remove Radix aria-describedby warning."
+  ],
+  "critical_code_review_comments": [
+    "watchlist.py add_watch: no upper-bound validation on symbol length or character set — a POST {symbol:'<script>...'} would be stored. Add regex `^[A-Z0-9.\\-]{1,10}$` validator.",
+    "alerts.py process_alerts_for_scan: send_alert_email failures fall through silently — a Resend outage would still update alert_state, so on next scan there's no retry even though email never went out. Consider only persisting states[sym] when send succeeded, or add a `pending_alerts` collection.",
+    "alerts.py: build_alert_email accepts None user_name via `f'Hi {user_name or trader}'` typo — the code `user_name or 'trader'` is fine, just noting fragility; also HTML is not user-sanitised (user['name'] injected raw) — low risk since name comes from Google OAuth but flag it.",
+    "backtest.py _walk_scores: iterates ~500 rows in Python for scoring — for a full-universe backtest this would be O(500*500)=250k iterations; fine for per-ticker single request but noted.",
+    "scheduler.py start() reads env vars at first-call — if server hot-reloads env changes won't be picked up until process restart (expected but worth noting).",
+    "WatchlistContext.toggle: uses stale `symbols` closure — the check `symbols.has(s)` runs before the setState finishes; race is small but real. Consider computing next state inside setSymbols callback and firing API from there.",
+    "server.py: process_alerts_for_scan is awaited synchronously inside _background_scan — if Resend hangs, scan_state.status stays 'running' past actual scan completion. Consider `asyncio.create_task` for fire-and-forget or a timeout.",
+    "AlertsDialog: threshold input accepts values outside 0-100 despite min/max attrs (HTML min/max is advisory only). Validate server-side or clamp on save.",
+    "StarButton uses Tailwind class `w-[${size}px]` interpolation — Tailwind JIT can't detect dynamic class names so this only works because width/height attrs are also set. The dynamic class is dead code; either use the attrs (current fallback) or use inline style.",
+    "BacktestPanel: no manual threshold control — UI hard-codes 'threshold 70' label. If backend accepts ?threshold=X, expose a slider (nice-to-have)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_watchlist_backtest_alerts.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (19/19 including slow end-to-end alert dispatch)",
+    "frontend": "100% (all 8 Playwright checks pass)"
+  },
+  "test_credentials": "Seeded user demo.trader@example.com / user_id test-user-scanner-1786671587104 / session token test_session_scanner_1786671587104 (7-day expiry). Watchlist restored to seeded state {AAPL, SMCI} after test cleanup. alert_prefs left as {enabled:true, email:'delivered@resend.dev', threshold:70}.",
+  "seed_data_creation": "Test suite mutates alert_state.SMCI to force NEW transition, triggers 2 real scans, cleaned up MSFT watchlist row created during frontend test. Snapshot-restore pattern used for alert_prefs. alert_log accumulates 1 new entry from the dispatch test (kept as evidence).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Re-seed session token if consumed by any logout flow test (see /app/auth_testing.md). Backend regression command: `export REACT_APP_BACKEND_URL=$(grep REACT_APP_BACKEND_URL /app/frontend/.env | cut -d= -f2) && pytest /app/backend/tests/ -v` from /app. The alert-dispatch test in TestAlertDispatch takes ~35s (2 scans back-to-back — yfinance batched fast on this preview). It requires alert_prefs enabled+email set. To skip: `-k 'not TestAlertDispatch'`. Backtest AAPL returned call_n=26 put_n=17 at threshold=70; threshold=60 gives strictly higher counts. INVALID123 returns {available:false} cleanly. Scheduler next_run is a proper future ISO timestamp at 14:00 UTC on next weekday. All data-testids from watchlistFlow.js render correctly on desktop.",
+  "rca of the issue": "N/A — no product bugs found. Only 1 minor a11y console warning (Radix DialogDescription) documented above."
+}

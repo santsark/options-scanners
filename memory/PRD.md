@@ -35,6 +35,10 @@ Build a web app that computes a weighted 0–100 A+ Call and A+ Put score for ev
 - Settings dialog with editable weights (must total 100)
 - Persistent disclaimer banner
 - Emergent-managed Google Auth: /login page, AuthCallback (session_id hash exchange), httpOnly cookie session_token, /api/auth/{session,me,logout}, ProtectedRoute gating /scanner, UserMenu in header with sign-out
+- Personal Watchlist: star column, `/api/watchlist` CRUD, "Watchlist only" filter toggle, star also in detail sheet header
+- Nightly Auto Scan: APScheduler CronTrigger mon-fri at 14:00 UTC (env: SCAN_CRON_HOUR/MINUTE); `/api/scheduler/status` exposes next_run; header shows next-run timestamp
+- Alert Emails: Resend integration; `/api/watchlist/alerts` GET/PUT prefs; on every scan-finish, watchlist tickers that just transitioned to A+ CALL/PUT trigger a Resend email; alert_state persists to avoid duplicate sends; failed sends revert state so next scan retries
+- Backtest Panel: `/api/backtest/{sym}` walk-forward scoring across ~2y of history, aggregate 5/10/20-day forward-return stats for A+ CALL and A+ PUT days; renders on ticker detail sheet
 
 ## Backlog / next
 - P1 Watchlist / favorites + CSV export

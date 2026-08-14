@@ -2,6 +2,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
+import { WatchlistProvider } from "@/context/WatchlistContext";
 import Scanner from "@/pages/Scanner";
 import Login from "@/pages/Login";
 import AuthCallback from "@/pages/AuthCallback";
@@ -31,7 +32,9 @@ function App() {
     <div className="App">
       <BrowserRouter>
         <AuthProvider>
-          <AppRouter />
+          <WatchlistProvider>
+            <AppRouter />
+          </WatchlistProvider>
         </AuthProvider>
       </BrowserRouter>
       <Toaster position="top-right" richColors theme="dark" />

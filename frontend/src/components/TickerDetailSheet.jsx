@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { VerdictPill } from '@/components/VerdictPill';
 import ScoreBreakdown from '@/components/ScoreBreakdown';
 import { PriceChart, VolumeChart, MacdChart, RsiChart } from '@/components/Charts';
+import BacktestPanel from '@/components/BacktestPanel';
+import StarButton from '@/components/StarButton';
 import { getTicker, getSentiment } from '@/lib/api';
 import { DETAIL } from '@/constants/testIds/scanner';
 
@@ -55,10 +57,12 @@ export default function TickerDetailSheet({ symbol, open, onOpenChange }) {
       >
         <SheetHeader className="border-b border-zinc-800 pb-3">
           <SheetTitle className="flex items-baseline gap-3">
+            <StarButton symbol={symbol} stopClick={false} />
             <span data-testid={DETAIL.symbol} className="text-2xl font-black tracking-tight">{symbol}</span>
             {f?.long_name && <span className="text-sm text-zinc-500 font-normal">{f.long_name}</span>}
             {score && <VerdictPill verdict={score.verdict} />}
           </SheetTitle>
+          <SheetDescription className="sr-only">Ticker detail with charts, score breakdown, backtest, fundamentals and sentiment.</SheetDescription>
         </SheetHeader>
 
         {loading && (
@@ -103,6 +107,9 @@ export default function TickerDetailSheet({ symbol, open, onOpenChange }) {
               <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-2">Score Breakdown</h3>
               <ScoreBreakdown score={score} weights={data.weights} />
             </section>
+
+            {/* Backtest */}
+            <BacktestPanel symbol={symbol} />
 
             {/* Fundamentals + Sentiment */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

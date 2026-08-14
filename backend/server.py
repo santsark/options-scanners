@@ -21,6 +21,10 @@ from scoring import score_ticker, verdict, DEFAULT_WEIGHTS
 from options_service import fetch_options_metrics, log_iv_and_get_rank
 from stocktwits_service import fetch_sentiment
 from auth import build_router as build_auth_router
+from watchlist import build_router as build_watchlist_router
+from backtest import backtest_symbol
+from alerts import process_alerts_for_scan
+import scheduler as sched
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -145,6 +149,12 @@ async def _background_scan():
             }},
             upsert=True,
         )
+        # Post-scan: dispatch alerts to opted-in users
+        try:
+            alert_summary = await process_alerts_for_scan(db, results)
+            logger.info(f"alerts dispatched: {alert_summary}")
+        except Exception as e:
+            logger.warning(f"alert dispatch failed: {e}")
         scan_state["status"] = "done"
         scan_state["finished_at"] = datetime.now(timezone.utc).isoformat()
     except Exception as e:
@@ -273,8 +283,20 @@ async def sentiment(symbol: str):
     return await asyncio.to_thread(fetch_sentiment, symbol.upper())
 
 
+@api.get("/backtest/{symbol}")
+async def backtest_route(symbol: str, threshold: float = 70.0, lookback: str = "2y"):
+    weights = await _get_weights()
+    return await backtest_symbol(symbol.upper(), weights, threshold=threshold, lookback_days=lookback)
+
+
+@api.get("/scheduler/status")
+async def scheduler_status():
+    return {"next_run": sched.next_run()}
+
+
 app.include_router(api)
 app.include_router(build_auth_router(db), prefix="/api")
+app.include_router(build_watchlist_router(db), prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,
@@ -285,6 +307,12 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+async def _startup():
+    sched.start(_background_scan)
+
+
 @app.on_event("shutdown")
 async def _shutdown():
+    sched.shutdown()
     client.close()
