@@ -1,0 +1,114 @@
+{
+  "theme": "dark",
+  "archetype": "The Performance Pro + Swiss Brutalist",
+  "typography": {
+    "fonts": {
+      "headings": "Cabinet Grotesk, sans-serif",
+      "body": "Inter, sans-serif",
+      "mono": "IBM Plex Mono, monospace"
+    },
+    "hierarchy": {
+      "h1": "text-3xl sm:text-4xl tracking-tighter font-black",
+      "h2": "text-2xl sm:text-3xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl font-bold",
+      "h4": "text-lg sm:text-xl font-semibold",
+      "body": "text-sm text-slate-300",
+      "data_dense": "text-xs font-mono text-slate-300"
+    }
+  },
+  "colors": {
+    "background": "#09090B",
+    "surface": "#18181B",
+    "surface_hover": "#27272A",
+    "text": {
+      "primary": "#FAFAFA",
+      "secondary": "#A1A1AA",
+      "muted": "#71717A"
+    },
+    "accents": {
+      "call_green": "#10B981",
+      "put_amber": "#F59E0B",
+      "brand": "#3B82F6",
+      "border": "#27272A"
+    }
+  },
+  "visual_enhancers": {
+    "borders": "1px solid #27272A",
+    "shadows": "Soft ambient shadows for modals, rely on 1px borders and slight background lightening on hover for cards.",
+    "glassmorphism": "backdrop-blur-xl bg-black/60 for sticky headers and modals. 1px top/bottom border for separation."
+  },
+  "components": {
+    "table": {
+      "style": "High-density, border-collapse, sticky header.",
+      "interactions": "Hover states per row (bg-zinc-800/50). Right-align numerical values, left-align text/tickers.",
+      "path": "src/components/ui/table.js"
+    },
+    "verdict_pill": {
+      "style": "Rounded-sm px-2 py-1 text-xs font-bold uppercase tracking-wider border",
+      "variants": {
+        "call": "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+        "put": "bg-amber-500/10 text-amber-400 border-amber-500/20",
+        "watch": "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+      }
+    },
+    "disclaimer_banner": {
+      "style": "Persistent fixed bottom or top. bg-yellow-900/10 text-yellow-600/80 text-xs px-4 py-2 flex justify-center uppercase tracking-widest border-t border-yellow-900/20."
+    },
+    "charts": {
+      "library": "recharts",
+      "style": "Minimal axes, no grid lines, green/amber series colors for positive/negative flow. Monospace tooltips."
+    }
+  },
+  "grids": {
+    "layout": "grid-cols-1 md:grid-cols-12 gap-4",
+    "density": "High Density Grid for the ticker detail breakdown. Tight gaps."
+  },
+  "layouts": {
+    "scanner": "Full width layout. Top sticky nav with search, filters, and refresh progress bar. Main area is the dense S&P 500 table.",
+    "detail_modal": "Slide-out sheet (Shadcn Sheet) or large Dialog so the user doesn't lose scanner context. Inside: Bento grid for metrics, charts, and breakdown."
+  },
+  "motion": {
+    "hover": "Subtle background color change, text color brightening.",
+    "transitions": "transition-colors duration-200 ease-in-out for interactive elements. DO NOT use transition-all.",
+    "progress_bar": "Smooth width transition for refresh progress bar."
+  },
+  "accessibility": {
+    "contrast": "APCA/WCAG AA compliant. High contrast mode by default.",
+    "focus": "focus:outline-none focus:ring-1 focus:ring-zinc-400",
+    "testing": "All interactive elements MUST have data-testid attributes (e.g. data-testid='refresh-button')."
+  },
+  "media": {
+    "image_urls": [
+      {
+        "url": "https://images.pexels.com/photos/27141316/pexels-photo-27141316.jpeg",
+        "description": "Abstract futuristic dark data interface.",
+        "category": "empty_state_background",
+        "usage": "Use as a faint background overlay (opacity-5 to opacity-10) for empty states or loader screens."
+      }
+    ],
+    "icons": "lucide-react"
+  },
+  "instructions_to_main_agent": [
+    "Implement a dark theme using Tailwind config with custom background (#09090B).",
+    "Use standard HTML/Tailwind for structural layouts, avoiding arbitrary wrapper components.",
+    "Prioritize dense, high-performance table rendering. Use monospace fonts (font-mono) for all numerical data.",
+    "Make the disclaimer banner fixed.",
+    "Ensure the verdict pills clearly stand out using the defined color palette.",
+    "Do not use complete transparent backgrounds for dropdowns or modals; always use bg-black/80 with backdrop blur.",
+    "Use Shadcn Sheet or Dialog for the ticker detail view.",
+    "Implement Javascript (.js) files, not .tsx files.",
+    "Generate data-testid for all interactable elements for testing."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Avoid generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "MUST NOT apply universal transition (e.g. transition: all). Add transitions for specific interactive elements.",
+    "MUST NOT center align the app container (.App { text-align: center; }).",
+    "Always use modern button styles (pill-shaped or sharp) with interaction animations.",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions.",
+    "Use generous spacing for main layout borders, but dense spacing for the data table.",
+    "Missing categories = DO NOT use placeholder text."
+  ]
+}
